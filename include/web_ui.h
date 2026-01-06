@@ -23,6 +23,9 @@ public:
 private:
   void setupRoutes();
 
+  // NEW: one dashboard template, choose to show/hide HIL section
+  String renderDashboardHtml(bool showHil);
+
   void handleRoot();
   void handleApiState();
   void handleSetMode();

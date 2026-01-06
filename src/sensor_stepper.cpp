@@ -7,8 +7,8 @@ void SensorStepper::applyIdleTimeout(AppState& st, unsigned long now) {
 }
 
 void SensorStepper::updateWithReadings(AppState& st, unsigned long now, int f, int b) {
-  bool fFall = (st.prevFrontState == HIGH && f == LOW);
-  bool bFall = (st.prevBackState  == HIGH && b == LOW);
+  const bool fFall = (st.prevFrontState == HIGH && f == LOW);
+  const bool bFall = (st.prevBackState  == HIGH && b == LOW);
 
   if (fFall || bFall) st.lastActivityTime = now;
 
@@ -29,9 +29,12 @@ void SensorStepper::updateWithReadings(AppState& st, unsigned long now, int f, i
       if (bFall) {
         st.counter = clampCounter(st.counter + 1, st.totalPanels);
         st.stepState = STEP_IDLE;
+        st.currentDirection = DIR_STOP;     // NEW: stop immediately when step completes
+        st.lastActivityTime = now;          // NEW: sync activity timestamp
       } else if (now - st.stepStartTime > STEP_TIMEOUT_MS) {
         st.currentDirection = DIR_STOP;
         st.stepState = STEP_IDLE;
+        st.lastActivityTime = now;          // NEW: sync
       }
       break;
 
@@ -39,9 +42,12 @@ void SensorStepper::updateWithReadings(AppState& st, unsigned long now, int f, i
       if (fFall) {
         st.counter = clampCounter(st.counter - 1, st.totalPanels);
         st.stepState = STEP_IDLE;
+        st.currentDirection = DIR_STOP;     // NEW
+        st.lastActivityTime = now;          // NEW
       } else if (now - st.stepStartTime > STEP_TIMEOUT_MS) {
         st.currentDirection = DIR_STOP;
         st.stepState = STEP_IDLE;
+        st.lastActivityTime = now;          // NEW
       }
       break;
   }

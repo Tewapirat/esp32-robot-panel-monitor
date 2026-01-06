@@ -21,6 +21,9 @@ public:
     return r;
   }
 
+  bool isRunning() const { return running_; }
+
+
   void startForward(int steps, unsigned long intervalMs)  { start(true,  steps, intervalMs); }
   void startBackward(int steps, unsigned long intervalMs) { start(false, steps, intervalMs); }
 

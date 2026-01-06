@@ -2,7 +2,7 @@
 #pragma once
 
 #include <Arduino.h>
-#include "config.h"   // สำคัญ: ต้องมาก่อนใช้ PANEL_LENGTH_VERTICAL/HORIZONTAL
+#include "config.h"
 
 // ===== Enums =====
 enum ConfigMode { MODE_NONE, MODE_VERTICAL, MODE_HORIZONTAL };
@@ -11,24 +11,21 @@ enum StepState  { STEP_IDLE, STEP_WAIT_BACK, STEP_WAIT_FRONT };
 
 // ===== App state =====
 struct AppState {
-  // Counter / energy
-  long  counter      = 0;
-  float panelPowerW  = 650.0f;
-  long  totalPanels  = 0;
+  long  counter     = 0;
+  float panelPowerW = 650.0f;
+  long  totalPanels = 0;
 
-  // Config
-  ConfigMode currentConfigMode   = MODE_VERTICAL;
-  float      currentPanelLength  = PANEL_LENGTH_VERTICAL;
+  ConfigMode currentConfigMode  = MODE_VERTICAL;
+  float      currentPanelLength = PANEL_LENGTH_VERTICAL;
 
-  // Motion state
   Direction currentDirection = DIR_STOP;
-  StepState stepState = STEP_IDLE;
+  StepState stepState        = STEP_IDLE;
 
-  // ---- Added: for sensor_stepper.cpp ----
-  uint32_t lastActivityTime = 0;
-  uint32_t stepStartTime    = 0;
-  uint8_t  prevFrontState   = HIGH;
-  uint8_t  prevBackState    = HIGH;
+  // for sensor_stepper.cpp
+  unsigned long lastActivityTime = 0;
+  unsigned long stepStartTime    = 0;
+  int prevFrontState = HIGH;
+  int prevBackState  = HIGH;
 };
 
 // ===== Helper function declarations =====
