@@ -1,5 +1,4 @@
 // File: src/web_ui.cpp
-
 #include "web_ui.h"
 #include "config.h"
 
@@ -9,7 +8,6 @@
 
 WebUI::WebUI() {}
 
-// ===== begin() แยก branch ให้ชัด (กัน ifdef คาบเกี่ยว) =====
 #ifdef ENABLE_HIL
 void WebUI::begin(AppState* st, SimSensorInput* sim) {
   st_ = st;
@@ -33,9 +31,7 @@ void WebUI::begin(AppState* st) {
 }
 #endif
 
-void WebUI::loop() {
-  server_.handleClient();
-}
+void WebUI::loop() { server_.handleClient(); }
 
 void WebUI::setupRoutes() {
   server_.on("/", [this]() { handleRoot(); });
@@ -52,7 +48,7 @@ void WebUI::setupRoutes() {
 #endif
 }
 
-void WebUI::handleRoot() {
+String WebUI::renderDashboardHtml(bool showHil) {
   String html = R"rawliteral(
 <!DOCTYPE html>
 <html>
@@ -61,143 +57,30 @@ void WebUI::handleRoot() {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solar Cleaning Dashboard</title>
 <style>
-:root{
-  --primary:#0d47a1;
-  --primary2:#1565c0;
-  --card:#ffffff;
-}
-body{
-  margin:0;
-  font-family:Segoe UI,Roboto,Arial;
-  background:linear-gradient(135deg,var(--primary),var(--primary2));
-}
-.container{
-  padding:20px;
-  max-width:460px;
-  margin:auto;
-}
-.header{
-  color:#fff;
-  text-align:center;
-  margin-bottom:16px;
-}
-.card{
-  background:var(--card);
-  border-radius:18px;
-  padding:20px;
-  box-shadow:0 10px 28px rgba(0,0,0,0.25);
-}
-.status{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-bottom:10px;
-}
-.status-dot{
-  width:14px;
-  height:14px;
-  border-radius:50%;
-}
-.blink{
-  animation: blink 1s infinite;
-}
-@keyframes blink{
-  0%,50%{opacity:1}
-  51%,100%{opacity:0.3}
-}
-.progress-bar{
-  width:100%;
-  height:14px;
-  background:#e0e0e0;
-  border-radius:10px;
-  overflow:hidden;
-  margin-bottom:10px;
-}
-.progress-fill{
-  height:100%;
-  width:0%;
-  background:linear-gradient(90deg,var(--primary),var(--primary2));
-  transition:width .4s;
-}
-.mode{
-  display:flex;
-  gap:10px;
-  margin-bottom:14px;
-}
-.mode button{
-  flex:1;
-  padding:10px;
-  border-radius:12px;
-  border:none;
-  background:#e3eaf3;
-  color:#0d47a1;
-  font-weight:600;
-}
-.mode button.active{
-  background:var(--primary);
-  color:#fff;
-}
-.grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:14px;
-}
-.kpi{
-  background:#f6f8fb;
-  border-radius:14px;
-  padding:14px;
-  text-align:center;
-}
-.kpi span{
-  font-size:12px;
-}
-.kpi div{
-  font-size:26px;
-  font-weight:700;
-  color:var(--primary);
-}
-input{
-  width:100%;
-  padding:11px;
-  border-radius:10px;
-  border:1px solid #ccc;
-  font-size:14px;
-  margin-top:6px;
-}
-button.primary{
-  width:100%;
-  padding:12px;
-  margin-top:12px;
-  border-radius:12px;
-  border:none;
-  background:var(--primary);
-  color:#fff;
-  font-weight:600;
-}
-button.danger{
-  width:100%;
-  padding:12px;
-  margin-top:8px;
-  border-radius:12px;
-  border:none;
-  background:#c62828;
-  color:#fff;
-  font-weight:600;
-}
-a.hil-link{
-  display:block;
-  text-align:center;
-  margin-top:10px;
-  color:#0d47a1;
-  text-decoration:none;
-  font-weight:600;
-}
+:root{ --primary:#0d47a1; --primary2:#1565c0; --card:#ffffff; }
+body{ margin:0; font-family:Segoe UI,Roboto,Arial; background:linear-gradient(135deg,var(--primary),var(--primary2)); }
+.container{ padding:20px; max-width:460px; margin:auto; }
+.header{ color:#fff; text-align:center; margin-bottom:16px; }
+.card{ background:var(--card); border-radius:18px; padding:20px; box-shadow:0 10px 28px rgba(0,0,0,0.25); }
+.status{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.status-dot{ width:14px; height:14px; border-radius:50%; }
+.blink{ animation: blink 1s infinite; }
+@keyframes blink{ 0%,50%{opacity:1} 51%,100%{opacity:0.3} }
+.progress-bar{ width:100%; height:14px; background:#e0e0e0; border-radius:10px; overflow:hidden; margin-bottom:10px; }
+.progress-fill{ height:100%; width:0%; background:linear-gradient(90deg,var(--primary),var(--primary2)); transition:width .4s; }
+.mode{ display:flex; gap:10px; margin-bottom:14px; }
+.mode button{ flex:1; padding:10px; border-radius:12px; border:none; background:#e3eaf3; color:#0d47a1; font-weight:600; }
+.mode button.active{ background:var(--primary); color:#fff; }
+.grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.kpi{ background:#f6f8fb; border-radius:14px; padding:14px; text-align:center; }
+.kpi span{ font-size:12px; }
+.kpi div{ font-size:26px; font-weight:700; color:var(--primary); }
+input{ width:100%; padding:11px; border-radius:10px; border:1px solid #ccc; font-size:14px; margin-top:6px; }
+button.primary{ width:100%; padding:12px; margin-top:12px; border-radius:12px; border:none; background:var(--primary); color:#fff; font-weight:600; }
+button.danger{ width:100%; padding:12px; margin-top:8px; border-radius:12px; border:none; background:#c62828; color:#fff; font-weight:600; }
+a.hil-link{ display:block; text-align:center; margin-top:10px; color:#0d47a1; text-decoration:none; font-weight:600; }
 a.hil-link:hover{ text-decoration:underline; }
-.smallNote{
-  margin-top:10px;
-  font-size:12px;
-  color:#666;
-}
+.smallNote{ margin-top:10px; font-size:12px; color:#666; }
 </style>
 </head>
 
@@ -244,9 +127,7 @@ a.hil-link:hover{ text-decoration:underline; }
 const el = (id)=>document.getElementById(id);
 
 function setMode(m){ fetch('/set_mode?mode='+m).then(update); }
-function applyEnergy(){
-  fetch(`/set_energy?power=${el('power').value}&total=${el('total').value}`);
-}
+function applyEnergy(){ fetch(`/set_energy?power=${el('power').value}&total=${el('total').value}`); }
 function resetAll(){ fetch('/reset_config'); }
 
 function update(){
@@ -281,45 +162,7 @@ function update(){
  });
 }
 
-// ===== HIL Simulation control (only meaningful when HIL routes exist) =====
-let simDir = 'fwd';
-let simArmed = false;
-
-function simArm(dir){
-  simDir = dir;
-  simArmed = true;
-  const steps = Number((el('simSteps')?.value) || 10);
-  const interval = Number((el('simInterval')?.value) || 800);
-  const msg = el('simMsg');
-  if(msg) msg.textContent = `Armed: ${simDir.toUpperCase()} | steps=${steps} | interval=${interval}ms (Press Start)`;
-}
-
-function simStart(){
-  const msg = el('simMsg');
-  if(!simArmed){
-    if(msg) msg.textContent = 'Please Arm first (Arm FWD / Arm BWD).';
-    return;
-  }
-  const steps = Number((el('simSteps')?.value) || 10);
-  const interval = Number((el('simInterval')?.value) || 800);
-  const q = `/sim/start?dir=${simDir}&steps=${steps}&interval=${interval}`;
-  fetch(q).then(r=>r.text()).then(t=>{ if(msg) msg.textContent='Started: '+t; });
-}
-
-function simStop(){
-  const msg = el('simMsg');
-  fetch('/sim/stop').then(r=>r.text()).then(t=>{ if(msg) msg.textContent='Stopped: '+t; });
-}
-
-function simStep(){
-  const msg = el('simMsg');
-  if(!simArmed){
-    if(msg) msg.textContent = 'Please Arm first (Arm FWD / Arm BWD).';
-    return;
-  }
-  const q = `/sim/step?dir=${simDir}`;
-  fetch(q).then(r=>r.text()).then(t=>{ if(msg) msg.textContent='Step: '+t; });
-}
+__HIL_JS__
 
 setInterval(update,1000); update();
 </script>
@@ -327,8 +170,8 @@ setInterval(update,1000); update();
 </html>
 )rawliteral";
 
-#ifdef ENABLE_HIL
-  html.replace("<div id=\"hilSlot\"></div>",
+  if (showHil) {
+    html.replace("<div id=\"hilSlot\"></div>",
 R"rawliteral(
   <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e6e6e6">
     <div style="font-weight:700;color:#0d47a1;margin-bottom:8px">HIL Simulation</div>
@@ -350,23 +193,83 @@ R"rawliteral(
 
     <div style="display:flex;gap:10px;margin-top:10px">
       <button class="primary" style="flex:1;margin-top:0;background:#455a64" onclick="simStep()">Step Once</button>
-      <a class="hil-link" style="flex:1;margin-top:6px" href="/sim">Open /sim</a>
+      <a class="hil-link" style="flex:1;margin-top:6px" href="/">Back to Dashboard</a>
     </div>
 
     <div id="simMsg" class="smallNote"></div>
   </div>
 )rawliteral");
-#else
-  html.replace("<div id=\"hilSlot\"></div>", "");
-#endif
 
-  server_.send(200, "text/html", html);
+    html.replace("__HIL_JS__", R"rawliteral(
+let simDir = 'fwd';
+let simArmed = false;
+
+function simArm(dir){
+  simDir = dir;
+  simArmed = true;
+  const steps = Number((el('simSteps')?.value) || 10);
+  const interval = Number((el('simInterval')?.value) || 800);
+  const msg = el('simMsg');
+  if(msg) msg.textContent = `Armed: ${simDir.toUpperCase()} | steps=${steps} | interval=${interval}ms (Press Start)`;
 }
+
+function simStart(){
+  const msg = el('simMsg');
+  if(!simArmed){
+    if(msg) msg.textContent = 'Please Arm first (Arm FWD / Arm BWD).';
+    return;
+  }
+  const steps = Number((el('simSteps')?.value) || 10);
+  const interval = Number((el('simInterval')?.value) || 800);
+  fetch(`/sim/start?dir=${simDir}&steps=${steps}&interval=${interval}`)
+    .then(r=>r.text())
+    .then(t=>{ if(msg) msg.textContent='Started: '+t; });
+}
+
+function simStop(){
+  const msg = el('simMsg');
+  fetch('/sim/stop')
+    .then(r=>r.text())
+    .then(t=>{ if(msg) msg.textContent='Stopped: '+t; });
+}
+
+function simStep(){
+  const msg = el('simMsg');
+  if(!simArmed){
+    if(msg) msg.textContent = 'Please Arm first (Arm FWD / Arm BWD).';
+    return;
+  }
+  fetch(`/sim/step?dir=${simDir}`)
+    .then(r=>r.text())
+    .then(t=>{ if(msg) msg.textContent='Step: '+t; });
+}
+)rawliteral");
+  } else {
+    html.replace("<div id=\"hilSlot\"></div>", "");
+    html.replace("__HIL_JS__", "");
+  }
+
+  return html;
+}
+
+void WebUI::handleRoot() {
+#ifdef ENABLE_HIL
+  // / = production-like: force stop sim to return to GPIO source
+  if (sim_) sim_->stop();
+#endif
+  server_.send(200, "text/html", renderDashboardHtml(false));
+}
+
+#ifdef ENABLE_HIL
+void WebUI::handleSimPage() {
+  server_.send(200, "text/html", renderDashboardHtml(true));
+}
+#endif
 
 void WebUI::handleApiState() {
   float dist = calculateDistance(st_->counter, st_->currentPanelLength);
   float energyWh = calculateEnergyWh(st_->counter, st_->panelPowerW);
-  long remaining = (st_->totalPanels > st_->counter) ? st_->totalPanels - st_->counter : 0;
+  long remaining = (st_->totalPanels > st_->counter) ? (st_->totalPanels - st_->counter) : 0;
 
   String status = computeStatusText(st_->stepState, st_->currentDirection);
 
@@ -406,147 +309,16 @@ void WebUI::handleResetConfig() {
   st_->totalPanels = 0;
   st_->currentDirection = DIR_STOP;
   st_->stepState = STEP_IDLE;
+
+  // optional: reset timers to reduce weird transitions
+  unsigned long now = millis();
+  st_->lastActivityTime = now;
+  st_->stepStartTime    = now;
+
   server_.send(200, "text/plain", "OK");
 }
 
 #ifdef ENABLE_HIL
-void WebUI::handleSimPage() {
-  // หน้า /sim ธีมเดียวกับหน้า / และ "Arm ก่อน Start"
-  String html = R"rawliteral(
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HIL Simulation</title>
-<style>
-:root{
-  --primary:#0d47a1;
-  --primary2:#1565c0;
-  --card:#ffffff;
-}
-body{
-  margin:0;
-  font-family:Segoe UI,Roboto,Arial;
-  background:linear-gradient(135deg,var(--primary),var(--primary2));
-}
-.container{ padding:20px; max-width:460px; margin:auto; }
-.header{ color:#fff; text-align:center; margin-bottom:16px; }
-.card{
-  background:var(--card);
-  border-radius:18px;
-  padding:20px;
-  box-shadow:0 10px 28px rgba(0,0,0,0.25);
-}
-label{ font-size:12px; color:#333; display:block; margin-bottom:6px; }
-select,input{
-  width:100%;
-  padding:11px;
-  border-radius:10px;
-  border:1px solid #ccc;
-  font-size:14px;
-}
-.row{ margin:12px 0; }
-.btnRow{ display:flex; gap:10px; }
-button{
-  flex:1;
-  padding:12px;
-  border-radius:12px;
-  border:none;
-  background:var(--primary);
-  color:#fff;
-  font-weight:600;
-}
-button.secondary{ background:#455a64; }
-button.danger{ background:#c62828; }
-a.link{
-  display:block;
-  text-align:center;
-  margin-top:10px;
-  color:#0d47a1;
-  text-decoration:none;
-  font-weight:600;
-}
-a.link:hover{ text-decoration:underline; }
-.msg{ margin-top:10px; font-size:12px; color:#555; }
-</style>
-</head>
-<body>
-<div class="container">
-  <div class="header">
-    <h2>HIL Simulation</h2>
-    <div>Sensor pulse control</div>
-  </div>
-
-  <div class="card">
-    <div class="row">
-      <label>Direction</label>
-      <select id="dir">
-        <option value="fwd">Forward</option>
-        <option value="bwd">Backward</option>
-      </select>
-    </div>
-
-    <div class="row">
-      <label>Steps</label>
-      <input id="steps" type="number" value="10">
-    </div>
-
-    <div class="row">
-      <label>Interval (ms)</label>
-      <input id="interval" type="number" value="800">
-    </div>
-
-    <div class="row btnRow">
-      <button onclick="arm()">Arm</button>
-      <button class="secondary" onclick="stepOnce()">Step Once</button>
-    </div>
-
-    <div class="row btnRow">
-      <button onclick="start()">Start</button>
-      <button class="danger" onclick="stop()">Stop</button>
-    </div>
-
-    <a class="link" href="/">Back to Dashboard</a>
-    <div id="msg" class="msg"></div>
-  </div>
-</div>
-
-<script>
-const $ = (id)=>document.getElementById(id);
-
-let armed = false;
-let armedDir = 'fwd';
-
-function arm(){
-  armedDir = $('dir').value;
-  armed = true;
-  $('msg').textContent = `Armed: ${armedDir.toUpperCase()} | steps=${$('steps').value} | interval=${$('interval').value}ms`;
-}
-
-function start(){
-  if(!armed){ $('msg').textContent = 'Please Arm first.'; return; }
-  const q=`/sim/start?dir=${armedDir}&steps=${$('steps').value}&interval=${$('interval').value}`;
-  fetch(q).then(r=>r.text()).then(t=>$('msg').textContent='Started: '+t);
-}
-
-function stop(){
-  fetch('/sim/stop').then(r=>r.text()).then(t=>$('msg').textContent='Stopped: '+t);
-}
-
-function stepOnce(){
-  if(!armed){ armedDir = $('dir').value; armed = true; }
-  const q=`/sim/step?dir=${armedDir}`;
-  fetch(q).then(r=>r.text()).then(t=>$('msg').textContent='Step: '+t);
-}
-</script>
-</body>
-</html>
-)rawliteral";
-
-  server_.send(200, "text/html", html);
-}
-
 void WebUI::handleSimStart() {
   String dir = server_.arg("dir"); // fwd|bwd
   int steps = server_.hasArg("steps") ? server_.arg("steps").toInt() : 10;
