@@ -1,0 +1,5 @@
+#pragma once
+
+enum ConfigMode { MODE_NONE, MODE_VERTICAL, MODE_HORIZONTAL };
+enum Direction  { DIR_STOP, DIR_FORWARD, DIR_BACKWARD };
+enum StepState  { STEP_IDLE, STEP_WAIT_BACK, STEP_WAIT_FRONT };

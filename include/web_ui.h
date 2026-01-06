@@ -1,0 +1,46 @@
+#pragma once
+#include <Arduino.h>
+#include <WiFi.h>
+#include <WebServer.h>
+#include "app_state.h"
+
+#ifdef ENABLE_HIL
+class SimSensorInput;
+#endif
+
+class WebUI {
+public:
+  WebUI();
+
+#ifdef ENABLE_HIL
+  void begin(AppState* st, SimSensorInput* sim);
+#else
+  void begin(AppState* st);
+#endif
+
+  void loop();
+
+private:
+  void setupRoutes();
+
+  void handleRoot();
+  void handleApiState();
+  void handleSetMode();
+  void handleSetEnergy();
+  void handleResetConfig();
+
+#ifdef ENABLE_HIL
+  void handleSimPage();
+  void handleSimStart();
+  void handleSimStop();
+  void handleSimStep();
+#endif
+
+private:
+  WebServer server_{80};
+  AppState* st_ = nullptr;
+
+#ifdef ENABLE_HIL
+  SimSensorInput* sim_ = nullptr;
+#endif
+};
