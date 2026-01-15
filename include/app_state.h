@@ -26,6 +26,11 @@ struct AppState {
   unsigned long stepStartTime    = 0;
   int prevFrontState = HIGH;
   int prevBackState  = HIGH;
+
+    // Layout (monitor)
+  int panelRows = 0;  // Vertical
+  int panelCols = 0;  // Horizontal
+
 };
 
 // ===== Helper function declarations =====

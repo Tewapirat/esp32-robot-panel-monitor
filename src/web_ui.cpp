@@ -39,6 +39,7 @@ void WebUI::setupRoutes() {
   server_.on("/set_energy", [this]() { handleSetEnergy(); });
   server_.on("/set_mode", [this]() { handleSetMode(); });
   server_.on("/reset_config", [this]() { handleResetConfig(); });
+  server_.on("/set_layout", [this]() { handleSetLayout(); });
 
 #ifdef ENABLE_HIL
   server_.on("/sim", [this]() { handleSimPage(); });
@@ -81,6 +82,63 @@ button.danger{ width:100%; padding:12px; margin-top:8px; border-radius:12px; bor
 a.hil-link{ display:block; text-align:center; margin-top:10px; color:#0d47a1; text-decoration:none; font-weight:600; }
 a.hil-link:hover{ text-decoration:underline; }
 .smallNote{ margin-top:10px; font-size:12px; color:#666; }
+
+.monitor{
+  margin-top:12px;
+  background:#0b1220;
+  border-radius:14px;
+  padding:12px;
+}
+.monitorHead{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  color:#c7d2fe;
+  margin-bottom:10px;
+  font-weight:700;
+}
+.panelMonitor{
+  width:100%;
+  height:260px;              /* FIX ขนาดจอ monitor */
+  background:#0f172a;
+  border-radius:12px;
+  padding:10px;
+  box-sizing:border-box;
+  display:grid;
+  gap:8px;
+  align-content:start;
+  justify-content:start;
+  overflow:hidden;
+}
+.panelCell{
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:8px;
+  background:rgba(255,255,255,0.06);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:10px;
+  color:rgba(255,255,255,0.6);
+  user-select:none;
+}
+.panelCell.done{
+  background:#2e7d32;
+  border-color:#2e7d32;
+  color:#fff;
+}
+.row2{
+  display:flex;
+  gap:10px;
+  margin-top:10px;
+}
+.row2 input{ margin-top:0; }
+.smallLabel{
+  display:block;
+  margin-top:12px;
+  font-size:12px;
+  color:#333;
+  font-weight:600;
+}
 </style>
 </head>
 
@@ -101,6 +159,21 @@ a.hil-link:hover{ text-decoration:underline; }
       <div id="progressFill" class="progress-fill"></div>
     </div>
 
+    <div class="monitor">
+      <div class="monitorHead">
+        <div>Monitor</div>
+        <div id="progressText">0/0</div>
+      </div>
+      <div id="panelMonitor" class="panelMonitor"></div>
+    </div>
+
+    <span class="smallLabel">Layout (Vertical x Horizontal)</span>
+    <div class="row2">
+      <input id="rows" type="number" placeholder="Vertical (rows)">
+      <input id="cols" type="number" placeholder="Horizontal (cols)">
+    </div>
+    <input id="totalPanels" type="number" placeholder="Total panels" readonly>
+
     <div class="mode">
       <button id="btnV" onclick="setMode('vertical')">Vertical</button>
       <button id="btnH" onclick="setMode('horizontal')">Horizontal</button>
@@ -114,7 +187,6 @@ a.hil-link:hover{ text-decoration:underline; }
     </div>
 
     <input id="power" type="number" value="650" placeholder="Power per panel (W)">
-    <input id="total" type="number" placeholder="Total panels">
 
     <button class="primary" onclick="applyEnergy()">Apply</button>
     <button class="danger" onclick="resetAll()">Reset</button>
@@ -126,9 +198,41 @@ a.hil-link:hover{ text-decoration:underline; }
 <script>
 const el = (id)=>document.getElementById(id);
 
+// ---- Layout anti-reset flags (FIX) ----
+let layoutDirty = false;
+let lastLayoutKey = "";
+
+function previewTotal(){
+  const r = Number(el('rows')?.value || 0);
+  const c = Number(el('cols')?.value || 0);
+  if (el('totalPanels')) el('totalPanels').value = r * c;
+}
+
+window.addEventListener('load', ()=>{
+  const r = el('rows');
+  const c = el('cols');
+  if (r) r.addEventListener('input', ()=>{ layoutDirty = true; previewTotal(); });
+  if (c) c.addEventListener('input', ()=>{ layoutDirty = true; previewTotal(); });
+});
+
+// ---- existing actions ----
 function setMode(m){ fetch('/set_mode?mode='+m).then(update); }
-function applyEnergy(){ fetch(`/set_energy?power=${el('power').value}&total=${el('total').value}`); }
-function resetAll(){ fetch('/reset_config'); }
+
+function applyEnergy(){
+  const rows = Number(el('rows').value || 0);
+  const cols = Number(el('cols').value || 0);
+  const total = rows * cols;
+
+  el('totalPanels').value = total;
+
+  // user pressed Apply => allow update() to sync from server again
+  layoutDirty = false;
+
+  fetch(`/set_layout?rows=${rows}&cols=${cols}`).then(update);
+  fetch(`/set_energy?power=${el('power').value}&total=${total}`).then(update);
+}
+
+function resetAll(){ fetch('/reset_config').then(()=>{ layoutDirty=false; update(); }); }
 
 function update(){
  fetch('/api/state').then(r=>r.json()).then(d=>{
@@ -159,7 +263,113 @@ function update(){
   } else {
     dot.style.background='#616161'; txt.textContent=(d.status || '-');
   }
+
+  // ===== Monitor (Panel Grid) =====
+  const rows = Number(d.rows || 0);
+  const cols = Number(d.cols || 0);
+  const totalPanels = rows * cols;
+
+  // sync inputs ONLY when user is not typing (FIX)
+  if (!layoutDirty) {
+    const rowsEl = el('rows');
+    const colsEl = el('cols');
+    if (rowsEl) rowsEl.value = rows;
+    if (colsEl) colsEl.value = cols;
+  }
+
+  if (el('totalPanels')) el('totalPanels').value = totalPanels;
+  if (el('progressText')) el('progressText').textContent = `${d.array_cnt}/${totalPanels}`;
+
+  // rebuild grid when layout changed
+  const key = `${rows}x${cols}`;
+  if (key !== lastLayoutKey) {
+    buildGrid(rows, cols);
+    lastLayoutKey = key;
+  }
+
+  // paint cells based on cleaned count and mode
+  paintGrid(Number(d.array_cnt || 0), rows, cols, d.config_mode);
+  // ===== End Monitor =====
  });
+}
+
+// ---- sequencing logic ----
+function seqToCell(i, rows, cols, mode){
+  if(rows<=0 || cols<=0) return null;
+
+  if(mode === 'VERTICAL'){
+    const colFromRight = Math.floor(i / rows);
+    const posInCol = i % rows;
+    const c = (cols - 1) - colFromRight;
+    if(c < 0) return null;
+
+    // even colFromRight: go UP (bottom->top), odd: go DOWN (top->bottom)
+    const r = (colFromRight % 2 === 0)
+      ? (rows - 1 - posInCol)
+      : (posInCol);
+
+    return {r, c};
+  }
+
+  // HORIZONTAL: go RIGHT (left->right) on bottom row, then go UP, then go LEFT, ...
+  const rowFromBottom = Math.floor(i / cols);
+  const posInRow = i % cols;
+  const r = (rows - 1) - rowFromBottom;
+  if(r < 0) return null;
+
+  const c = (rowFromBottom % 2 === 0)
+    ? posInRow
+    : (cols - 1 - posInRow);
+
+  return {r, c};
+}
+
+function buildGrid(rows, cols){
+  const m = el('panelMonitor');
+  if (!m) return;
+
+  m.innerHTML = "";
+  if(rows<=0 || cols<=0) return;
+
+  // compute square size to fit fixed monitor box
+  const w = m.clientWidth - 20;
+  const h = m.clientHeight - 20;
+  const cell = Math.max(12, Math.floor(Math.min(w/cols, h/rows) - 8));
+
+  m.style.gridTemplateColumns = `repeat(${cols}, ${cell}px)`;
+  m.style.gridTemplateRows = `repeat(${rows}, ${cell}px)`;
+
+  for(let r=0; r<rows; r++){
+    for(let c=0; c<cols; c++){
+      const d = document.createElement('div');
+      d.className = 'panelCell';
+      d.id = `cell-${r}-${c}`;
+      m.appendChild(d);
+    }
+  }
+}
+
+function paintGrid(cleaned, rows, cols, mode){
+  if(rows<=0 || cols<=0) return;
+
+  const total = rows*cols;
+  const max = Math.min(cleaned, total);
+
+  // reset all
+  for(let r=0; r<rows; r++){
+    for(let c=0; c<cols; c++){
+      const cell = document.getElementById(`cell-${r}-${c}`);
+      if(cell) cell.classList.remove('done');
+    }
+  }
+
+  // mark done by sequence
+  for(let i=0; i<max; i++){
+    const rc = seqToCell(i, rows, cols, mode);
+    if(!rc) break;
+    const cell = document.getElementById(`cell-${rc.r}-${rc.c}`);
+    if(cell) cell.classList.add('done');
+  }
 }
 
 __HIL_JS__
@@ -280,6 +490,8 @@ void WebUI::handleApiState() {
   json += "\"energy_wh\":" + String(energyWh, 1) + ",";
   json += "\"config_mode\":\"" + configToString(st_->currentConfigMode) + "\",";
   json += "\"status\":\"" + status + "\"";
+  json += ",\"rows\":" + String(st_->panelRows);
+  json += ",\"cols\":" + String(st_->panelCols);
   json += "}";
 
   server_.send(200, "application/json", json);
@@ -299,7 +511,13 @@ void WebUI::handleSetMode() {
 
 void WebUI::handleSetEnergy() {
   if (server_.hasArg("power")) st_->panelPowerW = server_.arg("power").toFloat();
-  if (server_.hasArg("total")) st_->totalPanels = server_.arg("total").toInt();
+
+  // FIX: don't let totalPanels be overwritten by 0
+  if (server_.hasArg("total")) {
+    long t = server_.arg("total").toInt();
+    if (t > 0) st_->totalPanels = t;
+  }
+
   server_.send(200, "text/plain", "OK");
 }
 
@@ -309,11 +527,27 @@ void WebUI::handleResetConfig() {
   st_->totalPanels = 0;
   st_->currentDirection = DIR_STOP;
   st_->stepState = STEP_IDLE;
+  st_->panelRows = 0;
+  st_->panelCols = 0;
 
-  // optional: reset timers to reduce weird transitions
   unsigned long now = millis();
   st_->lastActivityTime = now;
   st_->stepStartTime    = now;
+
+  server_.send(200, "text/plain", "OK");
+}
+
+void WebUI::handleSetLayout() {
+  if (server_.hasArg("rows")) st_->panelRows = server_.arg("rows").toInt();
+  if (server_.hasArg("cols")) st_->panelCols = server_.arg("cols").toInt();
+
+  if (st_->panelRows < 0) st_->panelRows = 0;
+  if (st_->panelCols < 0) st_->panelCols = 0;
+
+  long total = (long)st_->panelRows * (long)st_->panelCols;
+  st_->totalPanels = total;
+
+  st_->counter = clampCounter(st_->counter, st_->totalPanels);
 
   server_.send(200, "text/plain", "OK");
 }

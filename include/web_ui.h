@@ -31,6 +31,8 @@ private:
   void handleSetMode();
   void handleSetEnergy();
   void handleResetConfig();
+  void handleSetLayout();
+
 
 #ifdef ENABLE_HIL
   void handleSimPage();
