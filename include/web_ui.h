@@ -32,6 +32,14 @@ private:
   void handleSetEnergy();
   void handleResetConfig();
   void handleSetLayout();
+  void handleMissionStart();
+  
+  // Logs page + API
+  void handleLogsPage();
+  void handleApiLogs();
+  void handleDeleteLog();
+  void handleClearLogs();
+  String renderLogsHtml();
 
 
 #ifdef ENABLE_HIL
