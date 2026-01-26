@@ -102,3 +102,4 @@ bool deleteMissionLogByIndex(AppState& st, int indexNewestFirst) {
 
   return true;
 }
+

@@ -7,22 +7,37 @@
 #endif
 
 // ===== JSON helper (must be declared before use) =====
-static String jsonEscape(const String& s) {
+static String jsonEscape(const String &s)
+{
   String out;
   out.reserve(s.length() + 8);
 
-  for (size_t i = 0; i < s.length(); i++) {
+  for (size_t i = 0; i < s.length(); i++)
+  {
     char c = s[i];
-    switch (c) {
-      case '\"': out += "\\\""; break;
-      case '\\': out += "\\\\"; break;
-      case '\n': out += "\\n"; break;
-      case '\r': out += "\\r"; break;
-      case '\t': out += "\\t"; break;
-      default:
-        // กัน control chars ที่ทำให้ JSON พัง
-        if ((uint8_t)c < 0x20) out += ' ';
-        else out += c;
+    switch (c)
+    {
+    case '\"':
+      out += "\\\"";
+      break;
+    case '\\':
+      out += "\\\\";
+      break;
+    case '\n':
+      out += "\\n";
+      break;
+    case '\r':
+      out += "\\r";
+      break;
+    case '\t':
+      out += "\\t";
+      break;
+    default:
+      // กัน control chars ที่ทำให้ JSON พัง
+      if ((uint8_t)c < 0x20)
+        out += ' ';
+      else
+        out += c;
     }
   }
   return out;
@@ -73,15 +88,14 @@ void WebUI::setupRoutes()
              { handleSetLayout(); });
   server_.on("/mission/start", [this]()
              { handleMissionStart(); });
-  server_.on("/logs", [this]() 
+  server_.on("/logs", [this]()
              { handleLogsPage(); });
-  server_.on("/api/logs", [this]() 
+  server_.on("/api/logs", [this]()
              { handleApiLogs(); });
-  server_.on("/api/logs/delete", [this]() 
+  server_.on("/api/logs/delete", [this]()
              { handleDeleteLog(); });
-  server_.on("/api/logs/clear",  [this]() 
+  server_.on("/api/logs/clear", [this]()
              { handleClearLogs(); });
-
 
 #ifdef ENABLE_HIL
   server_.on("/sim", [this]()
@@ -242,6 +256,7 @@ a.hil-link:hover{ text-decoration:underline; }
     <div class="progress-bar">
       <div id="progressFill" class="progress-fill"></div>
     </div>
+    <div id="progressPct" class="smallNote" style="margin-top:-4px;">0%</div>
 
     <div class="monitor">
       <div class="monitorHead">
@@ -363,6 +378,8 @@ function update(){
   let total = Number(d.remaining_panels) + Number(d.array_cnt);
   let percent = total>0 ? (Number(d.array_cnt)/total*100):0;
   el('progressFill').style.width = percent.toFixed(1) + "%";
+  if (el('progressPct')) el('progressPct').textContent = percent.toFixed(1) + "%";
+
 
   const dot = el('dot');
   const txt = el('statusText');
@@ -394,7 +411,7 @@ function update(){
   }
 
   if (el('totalPanels')) el('totalPanels').value = totalPanels;
-  if (el('progressText')) el('progressText').textContent = `${d.array_cnt}/${totalPanels}`;
+  if (el('progressText')) el('progressText').textContent = `${d.array_cnt}/${totalPanels} (${percent.toFixed(1)}%)`;
 
   // rebuild grid when layout changed
   const key = `${rows}x${cols}`;
@@ -628,7 +645,8 @@ function simStep(){
   return html;
 }
 
-String WebUI::renderLogsHtml() {
+String WebUI::renderLogsHtml()
+{
   String html = R"rawliteral(
 <!DOCTYPE html>
 <html>
@@ -900,8 +918,6 @@ loadLogs();
   return html;
 }
 
-
-
 void WebUI::handleRoot()
 {
 #ifdef ENABLE_HIL
@@ -939,7 +955,6 @@ void WebUI::handleApiState()
   json += ",\"mission_active\":" + String(st_->missionActive ? "true" : "false");
   json += ",\"mission_name\":\"" + jsonEscape(st_->missionName) + "\"";
   json += "}";
-
 
   server_.send(200, "application/json", json);
 }
@@ -995,7 +1010,8 @@ void WebUI::handleResetConfig()
   server_.send(200, "text/plain", "OK");
 }
 
-void WebUI::handleSetLayout() {
+void WebUI::handleSetLayout()
+{
   if (server_.hasArg("rows"))
     st_->panelRows = server_.arg("rows").toInt();
   if (server_.hasArg("cols"))
@@ -1013,28 +1029,37 @@ void WebUI::handleSetLayout() {
 
   server_.send(200, "text/plain", "OK");
 }
-void WebUI::handleLogsPage() {
+void WebUI::handleLogsPage()
+{
   server_.send(200, "text/html", renderLogsHtml());
 }
 
-void WebUI::handleApiLogs() {
-  if (!st_) { server_.send(500, "application/json", "[]"); return; }
+void WebUI::handleApiLogs()
+{
+  if (!st_)
+  {
+    server_.send(500, "application/json", "[]");
+    return;
+  }
 
   String json = "[";
   int n = st_->missionLogCount;
 
-  for (int i = 0; i < n; i++) {
+  for (int i = 0; i < n; i++)
+  {
     // newest first
     int idx = (st_->missionLogHead - 1 - i);
-    while (idx < 0) idx += MISSION_LOG_CAP;
+    while (idx < 0)
+      idx += MISSION_LOG_CAP;
     idx = idx % MISSION_LOG_CAP;
 
-    const MissionLogEntry& e = st_->missionLogs[idx];
+    const MissionLogEntry &e = st_->missionLogs[idx];
 
-    if (i > 0) json += ",";
+    if (i > 0)
+      json += ",";
 
     json += "{";
-    json += "\"idx\":" + String(i) + ",";  
+    json += "\"idx\":" + String(i) + ",";
     json += "\"name\":\"" + jsonEscape(e.name) + "\",";
     json += "\"rows\":" + String(e.rows) + ",";
     json += "\"cols\":" + String(e.cols) + ",";
@@ -1070,10 +1095,16 @@ void WebUI::handleMissionStart()
   server_.send(200, "text/plain", "OK");
 }
 
-void WebUI::handleDeleteLog() {
-  if (!st_) { server_.send(500, "text/plain", "STATE_NOT_READY"); return; }
+void WebUI::handleDeleteLog()
+{
+  if (!st_)
+  {
+    server_.send(500, "text/plain", "STATE_NOT_READY");
+    return;
+  }
 
-  if (!server_.hasArg("i")) {
+  if (!server_.hasArg("i"))
+  {
     server_.send(400, "text/plain", "MISSING_INDEX");
     return;
   }
@@ -1084,12 +1115,16 @@ void WebUI::handleDeleteLog() {
   server_.send(ok ? 200 : 400, "text/plain", ok ? "OK" : "NOT_FOUND");
 }
 
-void WebUI::handleClearLogs() {
-  if (!st_) { server_.send(500, "text/plain", "STATE_NOT_READY"); return; }
+void WebUI::handleClearLogs()
+{
+  if (!st_)
+  {
+    server_.send(500, "text/plain", "STATE_NOT_READY");
+    return;
+  }
   clearMissionLogs(*st_);
   server_.send(200, "text/plain", "OK");
 }
-
 
 #ifdef ENABLE_HIL
 void WebUI::handleSimStart()
