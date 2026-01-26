@@ -100,7 +100,7 @@ void loop() {
 #endif
 
   stepper.updateWithReadings(st, now, r.front, r.back);
-    stepper.updateWithReadings(st, now, r.front, r.back);
+
 
   // ===== Mission auto-finish when cleaned reaches total =====
   if (st.missionActive && st.totalPanels > 0 && st.counter >= st.totalPanels) {
@@ -109,6 +109,4 @@ void loop() {
 
   delay(5);
 
-
-  delay(5);
 }
